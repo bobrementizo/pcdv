@@ -1,3 +1,4 @@
+from django.core.exceptions import ValidationError
 from django.test import TestCase
 from .models import Person
 
@@ -33,3 +34,17 @@ class PersonModelTest(TestCase):
         self.root.delete()
         self.child.refresh_from_db()
         self.assertIsNone(self.child.discipled_by)
+
+    def test_cannot_disciple_self(self):
+        self.root.discipled_by = self.root
+        with self.assertRaises(ValidationError):
+            self.root.full_clean()
+
+    def test_cannot_create_loop(self):
+        # Alice -> Bob -> Carol; making Carol disciple Alice would loop.
+        self.root.discipled_by = self.grandchild
+        with self.assertRaises(ValidationError):
+            self.root.full_clean()
+
+    def test_valid_discipler_passes_clean(self):
+        self.grandchild.full_clean()

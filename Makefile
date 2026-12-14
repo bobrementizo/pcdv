@@ -1,11 +1,12 @@
-.PHONY: run migrate superuser shell test
+.PHONY: run migrations migrate superuser shell test
 
 run:
 	python manage.py runserver --settings=config.settings.local
 
+migrations:
+	python manage.py makemigrations members groups --settings=config.settings.local
+
 migrate:
-	python manage.py makemigrations members --settings=config.settings.local
-	python manage.py makemigrations groups --settings=config.settings.local
 	python manage.py migrate --settings=config.settings.local
 
 superuser:

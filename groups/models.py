@@ -34,7 +34,13 @@ class Network(models.Model):
 
     @property
     def total_members(self):
-        return sum(g.members.count() for g in self.groups.all())
+        """Distinct people currently active in any group of this network."""
+        return (
+            GroupMembership.objects.filter(group__network=self, date_left__isnull=True)
+            .values("person")
+            .distinct()
+            .count()
+        )
 
 
 class DiscipleshipGroup(models.Model):
@@ -97,7 +103,8 @@ class DiscipleshipGroup(models.Model):
 
     @property
     def member_count(self):
-        return self.members.count()
+        """Current members only — excludes people who have left."""
+        return self.memberships.filter(date_left__isnull=True).count()
 
 
 class GroupMembership(models.Model):

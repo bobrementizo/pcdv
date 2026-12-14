@@ -1,3 +1,4 @@
+from django.core.exceptions import ValidationError
 from django.db import models
 
 
@@ -66,6 +67,19 @@ class Person(models.Model):
     def disciple_count(self):
         """Direct disciples only."""
         return self.disciples.count()
+
+    def clean(self):
+        super().clean()
+        if self.discipled_by_id is None:
+            return
+        if self.pk is not None and self.discipled_by_id == self.pk:
+            raise ValidationError({"discipled_by": "A person cannot disciple themselves."})
+        if self.pk is not None and any(
+            a.pk == self.pk for a in self.discipled_by.get_ancestors()
+        ):
+            raise ValidationError(
+                {"discipled_by": "This would create a loop in the discipleship tree."}
+            )
 
     def get_ancestors(self):
         """

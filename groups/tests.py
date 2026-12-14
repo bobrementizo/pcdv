@@ -43,3 +43,22 @@ class GroupModelTest(TestCase):
 
     def test_group_count(self):
         self.assertEqual(self.network.group_count, 1)
+
+    def test_member_count_excludes_people_who_left(self):
+        GroupMembership.objects.create(person=self.member1, group=self.group)
+        GroupMembership.objects.create(
+            person=self.member2,
+            group=self.group,
+            date_joined=datetime.date(2024, 1, 1),
+            date_left=datetime.date(2024, 6, 1),
+        )
+        self.assertEqual(self.group.member_count, 1)
+        self.assertEqual(self.network.total_members, 1)
+
+    def test_network_total_counts_person_once_across_groups(self):
+        group2 = DiscipleshipGroup.objects.create(
+            name="Alpha Group 2", network=self.network, leader=self.leader
+        )
+        GroupMembership.objects.create(person=self.member1, group=self.group)
+        GroupMembership.objects.create(person=self.member1, group=group2)
+        self.assertEqual(self.network.total_members, 1)
